@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XOXO Game</title>
+<style>
+  :root { --bg:#eef2ff; --ink:#1e1b4b; --cell:#fff; --x:#e11d48; --o:#0369a1; --win:#fde047; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Trebuchet MS", sans-serif; background: var(--bg); color: var(--ink);
+         min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+         justify-content: center; gap: 18px; padding: 16px; }
+  #status { font-size: 1.3rem; min-height: 1.6em; }
+  #board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: min(90vw, 340px); }
+  .cell { aspect-ratio: 1; font: bold 3.2rem "Trebuchet MS", sans-serif; background: var(--cell);
+          color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; cursor: pointer; }
+  .cell.x { color: var(--x); }
+  .cell.o { color: var(--o); }
+  .cell.win { background: var(--win); }
+  #score { display: flex; gap: 20px; font-weight: bold; }
+  .btn { font: inherit; padding: 10px 18px; background: var(--ink); color: #fff;
+         border: 0; border-radius: 8px; cursor: pointer; }
+</style>
+</head>
+<body>
+  <h1>XOXO</h1>
+  <div id="score">
+    <span>X: <b id="sx">0</b></span>
+    <span>O: <b id="so">0</b></span>
+    <span>Draw: <b id="sd">0</b></span>
+  </div>
+  <p id="status" aria-live="polite"></p>
+  <div id="board"></div>
+  <button class="btn" id="restart">New round</button>
+
+<script>
+  const board = document.getElementById("board");
+  const statusText = document.getElementById("status");
+  const wins = [
+    [0,1,2], [3,4,5], [6,7,8],   // rows
+    [0,3,6], [1,4,7], [2,5,8],   // columns
+    [0,4,8], [2,4,6]             // diagonals
+  ];
+  const score = { X: 0, O: 0, D: 0 };
+  let cells, player, gameOver;
+
+  // Create the 9 boxes
+  for (let i = 0; i < 9; i++) {
+    const btn = document.createElement("button");
+    btn.addEventListener("click", () => play(i));
+    board.appendChild(btn);
+  }
+
+  function start() {
+    cells = Array(9).fill("");
+    player = "X";
+    gameOver = false;
+    [...board.children].forEach((btn, i) => {
+      btn.textContent = "";
+      btn.className = "cell";
+      btn.setAttribute("aria-label", "Box " + (i + 1) + ", empty");
+    });
+    statusText.textContent = "Player X's turn";
+  }
+
+  function play(i) {
+    if (gameOver || cells[i]) return;   // ignore filled box or finished game
+
+    cells[i] = player;
+    const btn = board.children[i];
+    btn.textContent = player;
+    btn.classList.add(player.toLowerCase());
+    btn.setAttribute("aria-label", "Box " + (i + 1) + ", " + player);
+
+    const line = wins.find(w => w.every(n => cells[n] === player));
+
+    if (line) {
+      line.forEach(n => board.children[n].classList.add("win"));
+      end(player, "Player " + player + " wins!");
+    } else if (cells.every(c => c)) {
+      end("D", "It's a draw!");
+    } else {
+      player = player === "X" ? "O" : "X";
+      statusText.textContent = "Player " + player + "'s turn";
+    }
+  }
+
+  function end(key, message) {
+    gameOver = true;
+    score[key]++;
+    document.getElementById("s" + key.toLowerCase()).textContent = score[key];
+    statusText.textContent = message;
+  }
+
+  document.getElementById("restart").addEventListener("click", start);
+  start();
+</script>
+</body>
+</html>
